@@ -1,12 +1,13 @@
 <div align="center">
 
-<img src="docs/banner.png" alt="Une page d'inscription, adresse déjà remplie. Dans le coin, la fenêtre de Sesame demande s'il faut créer ce compte avec un nouveau mot de passe." width="100%">
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/banner.png">
+  <img src="docs/banner.gif" alt="Sesame. Sur une page d'inscription, l'agent tape l'adresse. La fenêtre de Sesame demande s'il faut créer ce compte avec un nouveau mot de passe. Un clic sur Oui, et les deux champs se remplissent de graines de sésame." width="100%">
+</picture>
 
-# Sesame
+### Ton agent IA ouvre le compte. Tu cliques sur Oui.<br>Le mot de passe ne lui est jamais donné.
 
-**Ton agent IA ouvre le compte. Tu cliques sur Oui. Le mot de passe ne lui est jamais donné.**
-
-[English](README.md)
+Windows 11 · écrit en [Blood](https://github.com/anomalyco/blood) · [MIT](LICENSE) · [English](README.md)
 
 </div>
 
@@ -31,18 +32,18 @@ La fenêtre du navigateur ne doit pas être réduite, et un seul onglet doit por
 
 ## Ses règles
 
-- **Un vrai clic.** Les clics et touches simulés par un programme sont ignorés. C'est voulu, ne pas l'enlever.
+- **Un vrai clic.** Seul un vrai clic sur Oui, ou une vraie touche F8, donne l'accord. Les clics et touches simulés par un programme sont ignorés. C'est voulu, ne pas l'enlever.
 - **Le bon site seulement**, en `https`, ou un de ses sous-domaines.
 - **Un champ de mot de passe seulement**, jamais un champ de texte visible.
 - **Gardé avant d'être écrit**, et jamais remplacé.
 - **Aucun code réseau.**
 
-Si la page a trop de champs, Sesame le dit : clique dans le bon, puis F8.
+Si la page a trop de champs, Sesame le dit : clique dans le bon, puis F8. F8 marche à tout moment tant que la fenêtre est ouverte, dans tout champ de mot de passe du bon site.
 
 ## Où sont les mots de passe
 
 - Dans le Gestionnaire d'identification de Windows, lignes `Sesame/…`.
-- Dans `%USERPROFILE%\Sesame\mots-de-passe.txt`, pour que tu puisses les lire. **Ce fichier n'est pas chiffré.**
+- Dans `%USERPROFILE%\Sesame\mots-de-passe.txt`, pour que tu puisses les lire. **Ce fichier n'est pas chiffré.** Chaque remplissage, connexion comprise, y réécrit le mot de passe : effacer ou modifier une ligne à la main ne tient pas.
 
 ## Ce dont il ne protège pas
 

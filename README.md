@@ -1,14 +1,15 @@
 <div align="center">
 
-<img src="docs/banner.png" alt="A sign-up page with the email already filled in. In the corner, the Sesame window asks: Create this account with a new password? The pointer is on the button Yes, create the account." width="100%">
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/banner.png">
+  <img src="docs/banner.gif" alt="Sesame. On a sign-up page, the agent types the email. The Sesame window asks: Create this account with a new password? A click on Yes, and both password fields fill up with sesame seeds." width="100%">
+</picture>
 
-# Sesame
+### Your AI agent opens the account. You click Yes.<br>It is never handed the password.
 
-**Your AI agent opens the account. You click Yes. It is never handed the password.**
+[![How it works](https://img.shields.io/badge/How_it_works-9678FF?style=for-the-badge)](#how-it-works) [![Its rules](https://img.shields.io/badge/Its_rules-17151F?style=for-the-badge)](#rules-it-follows) [![Its limits](https://img.shields.io/badge/Its_limits-17151F?style=for-the-badge)](#what-it-does-not-protect-you-from) [![Build it](https://img.shields.io/badge/Build_it-17151F?style=for-the-badge)](#build)
 
-![Windows 11](https://img.shields.io/badge/Windows-11-6A4FD0?style=flat-square) ![Written in Blood](https://img.shields.io/badge/written_in-Blood_0.0.26-6A4FD0?style=flat-square) [![MIT License](https://img.shields.io/badge/license-MIT-1D1A26?style=flat-square)](LICENSE)
-
-[How it works](#how-it-works) · [Rules](#rules-it-follows) · [Limits](#what-it-does-not-protect-you-from) · [Build](#build) · [Français](README.fr.md)
+Windows 11 · written in [Blood](https://github.com/anomalyco/blood) · [MIT](LICENSE) · [Français](README.fr.md)
 
 </div>
 
@@ -42,18 +43,18 @@ The window and messages follow the language of Windows: French, or English for e
 
 ## Rules it follows
 
-- **A real click.** Clicks and key presses simulated by a program are ignored.
+- **A real click.** Only a real click on Yes, or a real F8 press, can approve. Clicks and key presses simulated by a program are ignored. A program can still close the window.
 - **The right site only.** The page must be in `https` on the site named in the command, or one of its subdomains. `example.com.trap.net` is refused.
 - **Password fields only.** It never writes in a visible text field.
-- **Saved before it is typed**, so no account is created with a lost password. A saved password is never replaced.
+- **Saved before it is typed**, so no account is created with a lost password. The saved password is never replaced.
 - **No network code.** While waiting for the click, it had no connection open.
 
-If a page has too many password fields to be sure, Sesame says so: click the right one and press F8.
+If a page has too many password fields to be sure, Sesame says so: click the right one and press F8. F8 works at any time while the window is open, in any password field on the right site.
 
 ## Where the passwords are
 
 - In the Windows Credential Manager, on lines starting with `Sesame/`.
-- In `%USERPROFILE%\Sesame\mots-de-passe.txt`, so you can read them. **This file is not encrypted.**
+- In `%USERPROFILE%\Sesame\mots-de-passe.txt`, so you can read them. **This file is not encrypted.** Every fill, `--login` included, writes the password back to it from the Credential Manager, so deleting a line or editing it by hand does not last.
 
 ## What it does not protect you from
 
@@ -67,11 +68,11 @@ Sesame keeps passwords out of the agent's conversation. It is not a sandbox.
 
 ## Tested
 
-The full path was run in Brave, Chrome and Edge on a local test page, 22 checks each, and by hand in Brave on two real sites, sign-up then login. Other browsers are not supported.
+The full path was run in Brave, Chrome and Edge on a local test page, 22 checks each, and by hand in Brave on two real sites, sign-up then login. Other browsers are untested, not blocked.
 
 ## Build
 
-You need 64-bit Windows (only tested on Windows 11), Visual Studio Build Tools with the C++ workload, Clang 16 or newer, and [Blood 0.0.26](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md). There is no ready-made download yet.
+You need 64-bit Windows (only tested on Windows 11), Visual Studio Build Tools with the C++ workload, Clang 18 or newer, and [Blood 0.0.26](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md). There is no ready-made download yet.
 
 ```
 git clone https://github.com/peredchicago/Sesame
