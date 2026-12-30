@@ -7,11 +7,21 @@
 
 ### Ton agent IA ouvre le compte. Tu cliques sur Oui.<br>Le mot de passe ne lui est jamais donné.
 
+[![Télécharger pour Windows](https://img.shields.io/badge/T%C3%A9l%C3%A9charger_pour_Windows-9678FF?style=for-the-badge)](https://github.com/peredchicago/Sesame/releases/latest/download/sesame.exe)
+
 Windows 11 · écrit en [Blood](https://github.com/anomalyco/blood) · [MIT](LICENSE) · [English](README.md)
 
 </div>
 
 Un agent sait remplir un formulaire d'inscription, mais ce n'est pas à lui de choisir, voir ou taper tes mots de passe. Sesame est un petit programme Windows qui fait cette seule étape : il fabrique le mot de passe, le garde et le met dans la page après un vrai clic de ta part.
+
+## Installer
+
+1. [Télécharge `sesame.exe`](https://github.com/peredchicago/Sesame/releases/latest/download/sesame.exe) et mets-le dans un dossier où il restera. Rien d'autre à installer.
+2. Double-clique dessus et choisis Oui : il copie la consigne pour ton agent, avec le bon chemin dedans.
+3. Colle-la à ton agent. Il doit pouvoir lancer un programme sur ton PC et remplir une page dans ton navigateur.
+
+Le fichier n'est pas signé, donc Windows peut t'avertir la première fois : **Informations complémentaires**, puis **Exécuter quand même**. Son SHA-256 est sur la [page de la version](https://github.com/peredchicago/Sesame/releases/latest). Il ne se met pas à jour tout seul. Pour l'enlever, supprime le fichier, puis les mots de passe aux [deux endroits](#où-sont-les-mots-de-passe) où ils sont gardés.
 
 ## Fonctionnement
 
@@ -38,7 +48,7 @@ La fenêtre du navigateur ne doit pas être réduite, et un seul onglet doit por
 - **Gardé avant d'être écrit**, et jamais remplacé.
 - **Aucun code réseau.**
 
-Si la page a trop de champs, Sesame le dit : clique dans le bon, puis F8. F8 marche à tout moment tant que la fenêtre est ouverte, dans tout champ de mot de passe du bon site.
+Si la page a trop de champs, Sesame le dit : clique dans le bon, puis F8. F8 marche à tout moment tant que la fenêtre est ouverte, dans tout champ de mot de passe du bon site. Pour capter cette touche, Sesame écoute le clavier tant que sa fenêtre est ouverte : toutes les frappes passent par lui, il ne réagit qu'à F8 et n'en garde aucune.
 
 ## Où sont les mots de passe
 

@@ -4,6 +4,8 @@ namespace sesame
 pub shareable extern service Win {
     fn debut() -> i32 = "se_debut"
     fn francais() -> i32 = "se_francais"
+    fn double_clic() -> i32 = "se_double_clic"
+    fn expliquer(@ptr question: [u16], @ptr consigne: [u16]) = "se_expliquer"
     fn dire(@ptr titre: [u16], @ptr corps: [u16], ton: i32) = "se_dire"
     fn attendre(ms: u32) -> i32 = "se_attendre"
     fn bouton(@ptr texte: [u16]) = "se_bouton"

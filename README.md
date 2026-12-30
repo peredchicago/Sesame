@@ -7,13 +7,21 @@
 
 ### Your AI agent opens the account. You click Yes.<br>It is never handed the password.
 
-[![How it works](https://img.shields.io/badge/How_it_works-9678FF?style=for-the-badge)](#how-it-works) [![Its rules](https://img.shields.io/badge/Its_rules-17151F?style=for-the-badge)](#rules-it-follows) [![Its limits](https://img.shields.io/badge/Its_limits-17151F?style=for-the-badge)](#what-it-does-not-protect-you-from) [![Build it](https://img.shields.io/badge/Build_it-17151F?style=for-the-badge)](#build)
+[![Download for Windows](https://img.shields.io/badge/Download_for_Windows-9678FF?style=for-the-badge)](https://github.com/peredchicago/Sesame/releases/latest/download/sesame.exe) [![How it works](https://img.shields.io/badge/How_it_works-17151F?style=for-the-badge)](#how-it-works) [![Its rules](https://img.shields.io/badge/Its_rules-17151F?style=for-the-badge)](#rules-it-follows) [![Its limits](https://img.shields.io/badge/Its_limits-17151F?style=for-the-badge)](#what-it-does-not-protect-you-from)
 
 Windows 11 · written in [Blood](https://github.com/anomalyco/blood) · [MIT](LICENSE) · [Français](README.fr.md)
 
 </div>
 
 An agent can fill in a sign-up form, but it should not be choosing, seeing or typing your passwords. Sesame is a small Windows program that does that one step: it makes the password, keeps it, and puts it in the page after a real click from you.
+
+## Install
+
+1. [Download `sesame.exe`](https://github.com/peredchicago/Sesame/releases/latest/download/sesame.exe) and put it in a folder where it will stay. There is nothing else to install.
+2. Double-click it and choose Yes: it copies the instructions for your agent, with the right path in them.
+3. Paste them to your agent. It needs to be able to run a program on your PC and fill in a page in your browser.
+
+The file is not signed, so Windows may warn you the first time: **More info**, then **Run anyway**. Its SHA-256 is on the [release page](https://github.com/peredchicago/Sesame/releases/latest). It does not update itself. To remove it, delete the file, then the passwords in the [two places](#where-the-passwords-are) where they are kept.
 
 ## How it works
 
@@ -49,7 +57,7 @@ The window and messages follow the language of Windows: French, or English for e
 - **Saved before it is typed**, so no account is created with a lost password. The saved password is never replaced.
 - **No network code.** While waiting for the click, it had no connection open.
 
-If a page has too many password fields to be sure, Sesame says so: click the right one and press F8. F8 works at any time while the window is open, in any password field on the right site.
+If a page has too many password fields to be sure, Sesame says so: click the right one and press F8. F8 works at any time while the window is open, in any password field on the right site. To catch that key, Sesame uses a Windows keyboard hook while its window is open: every key press goes through it, it reacts only to F8 and keeps none.
 
 ## Where the passwords are
 
@@ -68,11 +76,11 @@ Sesame keeps passwords out of the agent's conversation. It is not a sandbox.
 
 ## Tested
 
-The full path was run in Brave, Chrome and Edge on a local test page, 22 checks each, and by hand in Brave on two real sites, sign-up then login. Other browsers are untested, not blocked.
+The full path was run in Brave, Chrome and Edge on a local test page, 22 checks each, and by hand in Brave on two real sites, sign-up then login. Other browsers are untested, not blocked. The downloadable file passed the same checks, on a single Windows 11 PC.
 
 ## Build
 
-You need 64-bit Windows (only tested on Windows 11), Visual Studio Build Tools with the C++ workload, Clang 18 or newer, and [Blood 0.0.26](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md). There is no ready-made download yet.
+You need 64-bit Windows (only tested on Windows 11), Visual Studio Build Tools with the C++ workload, Clang 18 or newer, and [Blood 0.0.26](https://github.com/anomalyco/blood/blob/dev/docs/windows-bootstrap.md).
 
 ```
 git clone https://github.com/peredchicago/Sesame
@@ -83,6 +91,8 @@ blood build sesame.main -o sesame.exe
 
 If Blood does not find its toolchain, set `BLOOD_TOOLCHAIN=local` and put `clang.exe` on your `PATH`.
 
+The downloadable file is made by `bash publier.sh`, from Git Bash. Same source, but it also runs on processors without AVX2 and does not need the Visual C++ runtime.
+
 <details>
 <summary>End-to-end tests and source layout</summary>
 
@@ -92,6 +102,7 @@ The end-to-end tests run on a hidden desktop. They need [uv](https://docs.astral
 bash essai.sh
 uv run --no-project --with websocket-client --with trustme python banc.py brave
 uv run --no-project --with pillow python vue.py
+uv run --no-project --with pillow python double_clic.py sesame.exe question.png
 ```
 
 `essai.sh` builds a test version that accepts a simulated Yes. Never use that one for real accounts.
@@ -101,7 +112,8 @@ uv run --no-project --with pillow python vue.py
 | `moteur.blood` | The rules: when to write, when to refuse |
 | `windows.blood`, `natif/sesame_win.c` | Window, click, fields, Credential Manager |
 | `carnet.blood` | The readable file |
-| `moteur_tests.blood`, `banc.py`, `vue.py` | Tests |
+| `moteur_tests.blood`, `banc.py`, `vue.py`, `double_clic.py` | Tests |
+| `publier.sh` | Makes the downloadable file |
 
 Names and comments in the source are in French.
 
@@ -109,4 +121,4 @@ Names and comments in the source are in French.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The downloadable file contains parts of Blood: [their licenses](licenses.txt).

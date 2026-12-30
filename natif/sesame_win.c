@@ -130,6 +130,33 @@ int32_t se_francais(void) {
     return PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_FRENCH;
 }
 
+// Lancé par un double-clic : une console à lui seul, et personne qui lit sa sortie. Un agent, lui, la lit.
+int32_t se_double_clic(void) {
+    DWORD p[2], m;
+    return GetConsoleProcessList(p, 2) == 1 && GetConsoleMode(GetStdHandle(STD_OUTPUT_HANDLE), &m) && GetConsoleMode(GetStdHandle(STD_ERROR_HANDLE), &m);
+}
+// Pose la question ; sur Oui, copie la consigne, où %s devient le chemin de ce programme.
+void se_expliquer(const uint16_t *question, const uint16_t *consigne) {
+    ShowWindow(GetConsoleWindow(), SW_HIDE);
+    SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    if (MessageBoxW(NULL, (const wchar_t *)question, L"Sesame", MB_YESNO | MB_ICONINFORMATION | MB_SETFOREGROUND) != IDYES) return;
+    wchar_t ici[1024];
+    DWORD n = GetModuleFileNameW(NULL, ici, 1024);
+    if (!n || n >= 1024) return;
+    const wchar_t *c = (const wchar_t *)consigne, *t = wcsstr(c, L"%s");
+    if (!t) return;
+    size_t avant = (size_t)(t - c), reste = wcslen(t + 2) + 1;
+    HGLOBAL g = GlobalAlloc(GMEM_MOVEABLE, (avant + n + reste) * sizeof(wchar_t));
+    wchar_t *d = g ? GlobalLock(g) : NULL;
+    if (!d) return;
+    memcpy(d, c, avant * sizeof *d); memcpy(d + avant, ici, n * sizeof *d); memcpy(d + avant + n, t + 2, reste * sizeof *d);
+    GlobalUnlock(g);
+    if (!OpenClipboard(NULL)) { GlobalFree(g); return; }
+    EmptyClipboard();
+    if (!SetClipboardData(CF_UNICODETEXT, g)) GlobalFree(g);
+    CloseClipboard();
+}
+
 int32_t se_debut(void) {
     SetConsoleOutputCP(65001);
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
