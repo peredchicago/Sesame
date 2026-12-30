@@ -1,0 +1,130 @@
+namespace sesame
+
+// Le faux disque n'a pas de dossiers.
+priv fn plat(f: str) -> str { std.text.join(std.text.split(f, "/"), "_") }
+priv fn lu(f: str) -> str needs { std.sys.Fs } { std.sys.Fs.read_text(plat(f)) catch { _ => "" } }
+priv fn mis(f: str, t: str) needs { std.sys.Fs } { std.sys.Fs.write_atomic(plat(f), std.bytes.of_str(t)) catch { _ => () } }
+
+/// Un faux écran : « gestes » se vide lettre à lettre (F = F8, D = délai, X = fermé).
+priv layer FauxPoste(page: str, prend: bool): Poste needs { std.sys.Fs } {
+    fn attendre(_ms: u32) -> Geste {
+        let g = lu("gestes")
+        if g.len() == 0 { return .Delai }
+        mis("gestes", g[1..g.len()])
+        if g.starts_with("F") { .Touche } else if g.starts_with("O") { .Oui } else if g.starts_with("X") { .Ferme } else { .Delai }
+    }
+    fn champ() -> Champ { if page == "texte" { .PasSecret } else if page == "" { .SansPage } else { .Page(page.clone()) } }
+    fn champs() -> Vec<str> { let v: Vec<str> = []; for l in std.text.lines(lu("pages")) { v.push(l.clone()) }; v }
+    fn onglet(_titre: str) -> bool { true }
+    fn prendre(i: u64) -> bool { mis("pris", "${lu("pris")}$i "); true }
+    fn bouton(_texte: str) {}
+    fn remplir(secret: str) -> bool { if prend { mis("ecrit", "${lu("ecrit")}$secret\n") }; prend }
+    fn dire(titre: str, corps: str, _ton: Ton) { mis("dit", "${lu("dit")}$titre $corps\n") }
+}
+priv layer FauxCoffre(accepte: bool): Coffre needs { std.sys.Fs } {
+    fn lire(cible: str) -> Garde { let s = lu(cible); if s == "casse" { .Illisible } else if s.len() > 0 { .Oui(s) } else { .Non } }
+    fn garder(cible: str, _compte: str, secret: str) -> bool { if accepte { mis(cible, secret) }; accepte }
+    fn liste() -> str { "" }
+}
+priv layer FauxCarnet: Carnet needs { std.sys.Fs } { fn noter(site: str, compte: str, secret: str) -> bool { mis("carnet", ligne_a_jour(lu("carnet"), site, compte, secret)); true } }
+priv layer FauxMots: Mots { fn t(fr: str, _en: str) -> str { fr.clone() } }
+priv layer FauxJournal: Journal needs { std.sys.Fs } { fn note(ligne: str) { mis("dit", "${lu("dit")}$ligne\n") } }
+
+const TT: str = "https://www.tiktok.com/signup"
+
+test "un compte neuf : gardé, écrit deux fois à l'identique, jamais affiché" {
+    provide { std.sys.MemFs, std.sys.Random.Live, FauxPoste(TT, true), FauxCoffre(true), FauxCarnet, FauxJournal, FauxMots } {
+        mis("gestes", "FF")
+        assert servir(true, "tiktok.com", "ange", "")? == 0
+        let s = lu("Sesame/tiktok.com/ange")
+        assert s.len() == 20 && complet(s)
+        assert lu("ecrit") == "$s\n$s\n"
+        assert !std.text.contains(lu("dit"), s)
+    }
+}
+
+test "autre site, texte visible, page inconnue : rien de gardé, rien d'écrit" {
+    for page in ["https://tiktok.com.piege.fr/x", "https://faux-tiktok.com/", "http://www.tiktok.com/", "https://www.tiktok.com@piege.fr/", "texte", ""] {
+        provide { std.sys.MemFs, std.sys.Random.Live, FauxPoste(page, true), FauxCoffre(true), FauxCarnet, FauxJournal, FauxMots } {
+            mis("gestes", "FX")
+            assert servir(true, "tiktok.com", "ange", "")? == 4
+            assert lu("ecrit") == "" && lu("Sesame/tiktok.com/ange") == ""
+        }
+    }
+}
+
+test "un mot de passe déjà gardé n'est jamais remplacé" {
+    provide { std.sys.MemFs, std.sys.Random.Live, FauxPoste(TT, true), FauxCoffre(true), FauxCarnet, FauxJournal, FauxMots } {
+        mis("Sesame/tiktok.com/ange", "ancien")
+        mis("gestes", "F")
+        assert servir(true, "tiktok.com", "ange", "")? == 0
+        assert lu("ecrit") == "ancien\n" && lu("Sesame/tiktok.com/ange") == "ancien"
+    }
+}
+
+test "sans F8, coffre illisible, coffre refusé, compte inconnu : rien d'écrit" {
+    provide { std.sys.MemFs, std.sys.Random.Live, FauxPoste(TT, true), FauxCoffre(false), FauxCarnet, FauxJournal, FauxMots } {
+        assert servir(true, "tiktok.com", "ange", "")? == 3
+        mis("gestes", "F")
+        assert servir(true, "tiktok.com", "ange", "")? == 1
+        assert servir(false, "tiktok.com", "ange", "")? == 5
+        mis("Sesame/tiktok.com/ange", "casse")
+        assert servir(true, "tiktok.com", "ange", "")? == 1
+        assert lu("ecrit") == ""
+    }
+}
+
+test "le champ refuse : gardé quand même, on peut recommencer" {
+    provide { std.sys.MemFs, std.sys.Random.Live, FauxPoste(TT, false), FauxCoffre(true), FauxCarnet, FauxJournal, FauxMots } {
+        mis("gestes", "FFX")
+        assert servir(true, "tiktok.com", "ange", "")? == 4
+        assert lu("Sesame/tiktok.com/ange").len() == 20
+    }
+}
+
+test "Oui : les deux champs du bon site, et eux seuls, sont remplis" {
+    provide { std.sys.MemFs, std.sys.Random.Live, FauxPoste("", true), FauxCoffre(true), FauxCarnet, FauxJournal, FauxMots } {
+        mis("pages", "https://piege.fr/\n$TT\n$TT\n")
+        mis("gestes", "O")
+        assert servir(true, "tiktok.com", "ange", "")? == 0
+        let s = lu("Sesame/tiktok.com/ange")
+        assert s.len() == 20 && lu("ecrit") == "$s\n$s\n" && lu("pris") == "1 2 "
+        assert lu("carnet") == "tiktok.com | ange | $s\n"
+        assert !std.text.contains(lu("dit"), s)
+    }
+}
+
+test "Oui : page absente, autre site ou champs en trop, rien d'écrit" {
+    for pages in ["", "https://piege.fr/\n", "http://tiktok.com/\n", "$TT\n$TT\n$TT\n"] {
+        provide { std.sys.MemFs, std.sys.Random.Live, FauxPoste("", true), FauxCoffre(true), FauxCarnet, FauxJournal, FauxMots } {
+            mis("pages", pages)
+            mis("gestes", "ODDDDDDDX")
+            let _ = servir(true, "tiktok.com", "ange", "")?
+            assert lu("ecrit") == "" && lu("Sesame/tiktok.com/ange") == "" && lu("carnet") == ""
+        }
+    }
+}
+
+test "Oui puis croix pendant la recherche : rien d'écrit" {
+    provide { std.sys.MemFs, std.sys.Random.Live, FauxPoste("", true), FauxCoffre(true), FauxCarnet, FauxJournal, FauxMots } {
+        mis("gestes", "OX")
+        assert servir(true, "tiktok.com", "ange", "")? == 4
+        assert lu("ecrit") == "" && lu("Sesame/tiktok.com/ange") == ""
+    }
+}
+
+test "le fichier garde les autres comptes et remplace la bonne ligne" {
+    let a = ligne_a_jour("", "a.fr", "x", "1")
+    let b = ligne_a_jour(a, "b.fr", "x", "2")
+    assert ligne_a_jour(b, "a.fr", "x", "3") == "b.fr | x | 2\na.fr | x | 3\n"
+    assert ligne_a_jour(b, "a.fr", "x", "1") == b
+}
+
+test "adresses et noms de site" {
+    assert hote("https://Accounts.TikTok.com:443/a?b") == "accounts.tiktok.com"
+    assert hote("https://tiktok.com") == "tiktok.com"
+    assert hote("file:///C:/x") == ""
+    assert hote("https://piege.fr\\@tiktok.com/") == "piege.fr"
+    assert meme_site("m.tiktok.com", "tiktok.com") && !meme_site("montiktok.com", "tiktok.com") && !meme_site("", "")
+    assert site_valable("tiktok.com") && !site_valable("https://tiktok.com") && !site_valable("com") && !site_valable(".com")
+}

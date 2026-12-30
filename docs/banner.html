@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><title>banner</title>
+<!-- docs/banner.png : headless Chrome, 1200x600, scale 1.5, transparent background
+     docs/fenetre.png is the real window (python vue.py image docs/fenetre.png). The page around it is invented. -->
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1200px;height:600px;font:18px/1.4 "Segoe UI",sans-serif;color:#1d1a26}
+.nav{position:absolute;inset:0;border-radius:18px;overflow:hidden;background:#f6f5f8;border:1px solid #cfcbd8}
+.barre{height:58px;background:#e6e3ec;display:flex;align-items:center;padding:0 22px}
+.adr{height:34px;width:560px;border-radius:8px;background:#fff;display:flex;align-items:center;padding:0 16px;color:#5c566b;font-size:16px}
+.adr b{color:#1d1a26;font-weight:600}
+form{position:absolute;left:80px;top:112px;width:430px}
+h1{font-size:32px;font-weight:600;letter-spacing:-.01em;margin-bottom:26px}
+label{display:block;font-size:16px;color:#5c566b;margin:0 0 6px}
+.c{height:50px;border:1px solid #bdb7ca;border-radius:8px;background:#fff;display:flex;align-items:center;padding:0 16px;margin-bottom:20px}
+.b{height:50px;border-radius:8px;background:#1d1a26;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;margin-top:28px}
+img{position:absolute;right:36px;bottom:36px;width:560px;border-radius:12px;box-shadow:0 14px 34px rgba(29,26,38,.28)}
+svg{position:absolute;right:112px;bottom:26px;width:34px}
+</style>
+<div class="nav">
+  <div class="barre"><div class="adr"><span>https://<b>example.com</b>/signup</span></div></div>
+  <form>
+    <h1>Create your account</h1>
+    <label>Email</label><div class="c">you@example.com</div>
+    <label>Password</label><div class="c"></div>
+    <label>Confirm password</label><div class="c"></div>
+    <div class="b">Sign up</div>
+  </form>
+  <img src="fenetre.png" alt="">
+  <svg viewBox="0 0 24 32"><path d="M2 1v24l6-5.5 4 9.5 4.5-2-4-9.200H21z" fill="#fff" stroke="#1d1a26" stroke-width="1.6" stroke-linejoin="round"/></svg>
+</div>

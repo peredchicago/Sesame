@@ -1,0 +1,187 @@
+/// La règle du jeu : un mot de passe ne part que dans un champ de mot de passe, sur le bon site,
+/// après un vrai geste de la personne : un clic sur « Oui », ou F8 dans le champ. Il n'est jamais affiché.
+namespace sesame
+
+@derive(Copy, Eq) pub enum Geste { Oui, Touche, Delai, Ferme }
+@derive(Copy, Eq) pub enum Ton { Attend, Bon, Alerte }
+pub enum Champ { Page(str), PasSecret, SansPage }
+pub enum Garde { Oui(str), Non, Illisible }
+
+pub service Poste {
+    fn attendre(ms: u32) -> Geste
+    fn champ() -> Champ
+    fn champs() -> Vec<str>
+    fn prendre(i: u64) -> bool
+    fn onglet(titre: str) -> bool
+    fn bouton(texte: str)
+    fn remplir(secret: str) -> bool
+    fn dire(titre: str, corps: str, ton: Ton)
+}
+pub service Coffre {
+    fn lire(cible: str) -> Garde
+    fn garder(cible: str, compte: str, secret: str) -> bool
+    fn liste() -> str
+}
+/// Le fichier lisible par la personne, en clair.
+pub service Carnet { fn noter(site: str, compte: str, secret: str) -> bool }
+/// Ce que l'agent lit : l'état, jamais le secret.
+pub service Journal { fn note(ligne: str) }
+/// La langue de Windows : français, sinon anglais.
+pub service Mots { fn t(fr: str, en: str) -> str }
+
+pub const LONGUEUR: u64 = 20
+const FAMILLES: [str; 4] = ["abcdefghijkmnpqrstuvwxyz", "ABCDEFGHJKLMNPQRSTUVWXYZ", "23456789", "!?#@-_"]
+
+/// 20 signes tirés par le générateur de Windows, sans 0/O ni 1/l/I, chaque famille présente.
+pub fn fabriquer() -> str needs { std.sys.Random } fails { std.os.Errno } {
+    let tous = "${FAMILLES[0]}${FAMILLES[1]}${FAMILLES[2]}${FAMILLES[3]}"
+    while true {
+        let s = ""
+        while s.len() < LONGUEUR {
+            let i = std.rand.below(std.rand.Bound(tous.len()))?
+            s.push(tous[i..i + 1])
+        }
+        if complet(s) { return s }
+    }
+    ""
+}
+
+pub fn complet(s: str) -> bool {
+    for f in FAMILLES {
+        let vu = false
+        let i: u64 = 0
+        while i < s.len() { if std.text.contains(f, s[i..i + 1]) { vu = true }; i += 1 }
+        if !vu { return false }
+    }
+    true
+}
+
+/// « https://www.tiktok.com/signup » donne « www.tiktok.com ». Vide si la page n'est pas en https.
+pub fn hote(adresse: str) -> str {
+    let a = std.text.ascii_lower_str(adresse)
+    if !a.starts_with("https://") { return "" }
+    let reste = a[8..a.len()].clone()
+    for fin in ["/", "?", "#", "\\"] { reste = std.text.split(reste, fin)[0].clone() }
+    let apres = std.text.split(reste, "@")
+    std.text.split(apres[apres.len() - 1], ":")[0].clone()
+}
+
+pub fn meme_site(hote: str, site: str) -> bool { site.len() > 0 && (hote == site || hote.ends_with(".$site")) }
+
+/// Un nom de site simple, avec un point : « tiktok.com ».
+pub fn site_valable(site: str) -> bool {
+    if site.len() < 4 || site.starts_with(".") || site.ends_with(".") || !std.text.contains(site, ".") { return false }
+    let i: u64 = 0
+    while i < site.len() {
+        if !std.text.contains("abcdefghijklmnopqrstuvwxyz0123456789.-", site[i..i + 1]) { return false }
+        i += 1
+    }
+    true
+}
+
+pub fn cible(site: str, compte: str) -> str { "Sesame/$site/$compte" }
+
+/// Code de sortie : 0 rempli, 1 panne, 3 délai passé, 4 fermé par la personne, 5 rien de gardé pour ce compte.
+pub fn servir(creer: bool, site: str, compte: str, onglet: str) -> u8 needs { Poste, Coffre, Carnet, Journal, Mots, std.sys.Random } fails { std.os.Errno } {
+    let ou = cible(site, compte)
+    let secret = ""
+    let garde = false
+    match Coffre.lire(ou) {
+        .Oui(s) => { secret = s.clone(); garde = true }
+        .Illisible => { Journal.note(Mots.t("coffre de Windows illisible : rien fait", "Windows vault unreadable: nothing done")); return 1 }
+        .Non => {
+            if !creer { Journal.note(Mots.t("aucun mot de passe gardé pour $compte sur $site", "no password kept for $compte on $site")); return 5 }
+        }
+    }
+    if creer && garde { Journal.note(Mots.t("mot de passe déjà gardé pour $compte sur $site : le même sera remis", "password already kept for $compte on $site: the same one will be used")) }
+    let titre = "$site · $compte"
+    let quoi = if creer { Mots.t("Créer ce compte avec un nouveau mot de passe ?", "Create this account with a new password?") } else { Mots.t("Remettre le mot de passe gardé ?", "Fill in the saved password?") }
+    let bouton = if creer { Mots.t("Oui, crée le compte", "Yes, create the account") } else { Mots.t("Oui, connecte", "Yes, log in") }
+    Poste.bouton(bouton)
+    Poste.dire(titre, quoi, .Attend)
+    Journal.note(Mots.t("en attente du Oui", "waiting for Yes"))
+    let fois: u64 = 0
+    let oui = false
+    let note = false
+    while true {
+        match Poste.attendre(if fois == 0 { 600000 } else { 45000 }) {
+            .Delai => { if fois > 0 { return 0 }; Journal.note(Mots.t("délai passé, rien écrit", "timed out, nothing written")); return 3 }
+            .Ferme => { if fois > 0 { return 0 }; Journal.note(Mots.t("fenêtre fermée, rien écrit", "window closed, nothing written")); return 4 }
+            .Oui => { oui = true }
+            .Touche => { oui = false }
+        }
+        let cases: Vec<u64> = []
+        if oui {
+            let vu = onglet.len() == 0
+            let tour: u64 = 0
+            // Le navigateur ne montre pas toujours ses onglets à la première demande.
+            while !vu && tour < 4 {
+                if tour > 0 && Poste.attendre(250) == .Ferme { Journal.note(Mots.t("fenêtre fermée, rien écrit", "window closed, nothing written")); return 4 }
+                vu = Poste.onglet(onglet)
+                tour += 1
+            }
+            if !vu { Journal.note(Mots.t("onglet introuvable, je cherche dans la page affichée", "tab not found, looking at the visible page")) }
+            let essai: u64 = 0
+            while cases.len() == 0 && essai < 8 {
+                if essai > 0 && Poste.attendre(250) == .Ferme { Journal.note(Mots.t("fenêtre fermée, rien écrit", "window closed, nothing written")); return 4 }
+                let i: u64 = 0
+                for a in Poste.champs() { if meme_site(hote(a), site) { cases.push(i) }; i += 1 }
+                essai += 1
+            }
+            if cases.len() == 0 {
+                Poste.dire(titre, Mots.t("Je ne vois pas de champ de mot de passe sur $site. Affiche la page, puis Oui.", "No password field in sight on $site. Show the page, then Yes."), .Alerte)
+                Journal.note(Mots.t("aucun champ visible sur $site", "no visible field on $site"))
+                continue
+            }
+            if cases.len() > (if creer { 2 } else { 1 }) {
+                Poste.dire(titre, Mots.t("Plusieurs champs possibles. Clique dans le bon, puis F8.", "Several possible fields. Click the right one, then F8."), .Alerte)
+                Journal.note(Mots.t("trop de champs sur $site : F8 demandé", "too many fields on $site: F8 needed"))
+                continue
+            }
+        } else { match Poste.champ() {
+            .PasSecret => { Poste.dire(titre, Mots.t("Ce n'est pas un champ de mot de passe. Clique dans le bon champ, puis F8.", "This is not a password field. Click the right one, then F8."), .Alerte); continue }
+            .SansPage => { Poste.dire(titre, Mots.t("Je ne vois pas l'adresse de cette page. Rien écrit.", "The address of this page is not readable. Nothing written."), .Alerte); Journal.note(Mots.t("adresse de la page introuvable", "page address not found")); continue }
+            .Page(adresse) => {
+                let h = hote(adresse)
+                if !meme_site(h, site) {
+                    Poste.dire(titre, Mots.t("Cette page n'est pas $site. Rien écrit.", "This page is not $site. Nothing written."), .Alerte)
+                    Journal.note(Mots.t("refusé : la page est « $h », pas $site", "refused: the page is $h, not $site"))
+                    continue
+                }
+            }
+        } }
+        if !garde {
+            secret = fabriquer()?
+            // Gardé AVANT d'être écrit : un compte ne peut pas naître avec un mot de passe perdu.
+            if !Coffre.garder(ou, compte, secret) {
+                Poste.dire(titre, Mots.t("Windows a refusé de garder le mot de passe. Rien écrit.", "Windows refused to keep the password. Nothing written."), .Alerte)
+                Journal.note(Mots.t("coffre refusé, rien écrit", "vault refused, nothing written"))
+                return 1
+            }
+            garde = true
+        }
+        if !note {
+            note = Carnet.noter(site, compte, secret)
+            if !note { Journal.note(Mots.t("le fichier des mots de passe n'a pas pu être écrit ; le mot de passe est gardé dans Windows", "the password file could not be written; the password is kept in Windows")) }
+        }
+        let pris = true
+        if oui { for i in cases { if !Poste.prendre(i) || !Poste.remplir(secret) { pris = false } } } else { pris = Poste.remplir(secret) }
+        if !pris {
+            Poste.dire(titre, Mots.t("Le champ n'a pas pris le mot de passe. Vide-le, puis F8.", "The field did not take the password. Empty it, then F8."), .Alerte)
+            Journal.note(Mots.t("le champ n'a pas pris le mot de passe", "the field did not take the password"))
+            continue
+        }
+        fois += 1
+        if oui {
+            Journal.note(Mots.t("rempli (champs : ${cases.len()})", "filled (fields: ${cases.len()})"))
+            Poste.bouton("")
+            Poste.dire(titre, Mots.t("Mot de passe rempli et gardé. L'agent continue.", "Password filled in and kept. The agent carries on."), .Bon)
+            let _ = Poste.attendre(2500)
+            return 0
+        }
+        Poste.bouton("")
+        Journal.note(Mots.t("rempli ($fois)", "filled ($fois)"))
+        Poste.dire(titre, Mots.t("Rempli et gardé. S'il y a un champ de confirmation, clique dedans et F8. Sinon, c'est fini.", "Filled in and kept. If there is a confirmation field, click it and press F8. Otherwise, done."), .Bon)
+    }
+    0
+}

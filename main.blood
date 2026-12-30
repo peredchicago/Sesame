@@ -1,0 +1,29 @@
+namespace sesame
+
+priv layer JournalConsole: Journal needs { std.sys.Stdio } {
+    fn note(ligne: str) { std.sys.Stdio.eprintln(ligne) }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Env, std.sys.Fs, std.sys.Random } {
+    let args: Vec<str> = []
+    while std.sys.Env.arg(args.len()) is .Some(a) { args.push(a) }
+    let maison = match std.sys.Env.var("USERPROFILE") { .Some(m) => m.clone(), .None => return 1 }
+    provide { Win } {
+        provide { PosteWindows, CoffreWindows, JournalConsole, MotsWindows, CarnetFichier("$maison/Sesame") } {
+            if args.len() == 1 && (args[0] == "--liste" || args[0] == "--list") {
+                for l in std.text.lines(Coffre.liste()) { if l.len() > 7 { std.sys.Stdio.eprintln(l[7..l.len()]) } }
+                return 0
+            }
+            let creer = args.len() > 0 && (args[0] == "--creer" || args[0] == "--create")
+            let connecter = args.len() > 0 && (args[0] == "--connecter" || args[0] == "--login")
+            if (args.len() != 3 && args.len() != 4) || (!creer && !connecter) {
+                std.sys.Stdio.eprintln(Mots.t("sesame --creer <site> <compte> [titre de l'onglet]\nsesame --connecter <site> <compte> [titre de l'onglet]\nsesame --liste", "sesame --create <site> <account> [tab title]\nsesame --login <site> <account> [tab title]\nsesame --list"))
+                return 2
+            }
+            let site = std.text.ascii_lower_str(args[1])
+            if !site_valable(site) || args[2].len() == 0 { std.sys.Stdio.eprintln(Mots.t("site attendu sous la forme example.com, et un nom de compte", "expected a site such as example.com, and an account name")); return 2 }
+            if Win.debut() != 1 { std.sys.Stdio.eprintln(Mots.t("Windows refuse la touche F8 ou la lecture du champ", "Windows refused the F8 key or reading the field")); return 1 }
+            try { servir(creer, site, args[2], if args.len() == 4 { args[3].clone() } else { "" })? } catch { _e => { std.sys.Stdio.eprintln(Mots.t("tirage au hasard impossible, rien écrit", "no randomness available, nothing written")); 1 } }
+        }
+    }
+}

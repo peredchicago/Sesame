@@ -1,0 +1,66 @@
+/// Les appels à Windows, en un seul endroit.
+namespace sesame
+
+pub shareable extern service Win {
+    fn debut() -> i32 = "se_debut"
+    fn francais() -> i32 = "se_francais"
+    fn dire(@ptr titre: [u16], @ptr corps: [u16], ton: i32) = "se_dire"
+    fn attendre(ms: u32) -> i32 = "se_attendre"
+    fn bouton(@ptr texte: [u16]) = "se_bouton"
+    fn onglet(@ptr nom: [u16]) -> i32 = "se_onglet"
+    fn champs(mut adresses: [u16]) -> i32 = "se_champs"
+    fn prendre(i: u32) -> i32 = "se_prendre"
+    fn champ(mut adresse: [u16]) -> i32 = "se_champ"
+    fn remplir(@ptr texte: [u16]) -> i32 = "se_remplir"
+    fn garder(@ptr cible: [u16], @ptr compte: [u16], @ptr secret: [u16]) -> i32 = "se_garder"
+    fn lire(@ptr cible: [u16], mut sortie: [u16]) -> i32 = "se_lire"
+    fn liste(mut sortie: [u16]) -> i32 = "se_liste"
+}
+
+priv fn large(s: str) -> Vec<u16> { std.sys.utf8_to_utf16_nul(s) }
+
+priv fn texte(place: Vec<u16>, n: i32) -> str {
+    std.utf16.utf16_to_utf8_lossy(place.view_of()[0..n.to_u64()])
+}
+
+pub layer PosteWindows: Poste needs { Win } {
+    fn attendre(ms: u32) -> Geste {
+        let r = Win.attendre(ms)
+        if r == 1 { .Touche } else if r == 2 { .Oui } else if r == 0 { .Delai } else { .Ferme }
+    }
+    fn champ() -> Champ {
+        let place: Vec<u16> = Vec.filled<u16>(8192, 0)
+        let n = Win.champ(mut place)
+        if n > 0 { .Page(texte(place, n)) } else if n == -2 { .SansPage } else { .PasSecret }
+    }
+    fn champs() -> Vec<str> {
+        let place: Vec<u16> = Vec.filled<u16>(65536, 0)
+        let n = Win.champs(mut place)
+        let v: Vec<str> = []
+        for l in std.text.lines(texte(place, n)) { v.push(l.clone()) }
+        v
+    }
+    fn onglet(titre: str) -> bool { Win.onglet(large(titre)) == 1 }
+    fn prendre(i: u64) -> bool { Win.prendre(i.to_u32()) == 1 }
+    fn bouton(texte: str) { Win.bouton(large(texte)) }
+    fn remplir(secret: str) -> bool { Win.remplir(large(secret)) == 1 }
+    fn dire(titre: str, corps: str, ton: Ton) {
+        let t: i32 = match ton { .Attend => 0, .Bon => 1, .Alerte => 2 }
+        Win.dire(large(titre), large(corps), t)
+    }
+}
+
+pub layer MotsWindows: Mots needs { Win } { fn t(fr: str, en: str) -> str { if Win.francais() == 1 { fr.clone() } else { en.clone() } } }
+
+pub layer CoffreWindows: Coffre needs { Win } {
+    fn lire(cible: str) -> Garde {
+        let place: Vec<u16> = Vec.filled<u16>(512, 0)
+        let n = Win.lire(large(cible), mut place)
+        if n > 0 { .Oui(texte(place, n)) } else if n == 0 { .Non } else { .Illisible }
+    }
+    fn garder(cible: str, compte: str, secret: str) -> bool { Win.garder(large(cible), large(compte), large(secret)) == 1 }
+    fn liste() -> str {
+        let place: Vec<u16> = Vec.filled<u16>(65536, 0)
+        texte(place, Win.liste(mut place))
+    }
+}

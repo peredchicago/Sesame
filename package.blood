@@ -1,0 +1,13 @@
+Package {
+    name: "sesame"
+    version: "0.1.0"
+    deps: []
+    ffi: Ffi {
+        symbols: ["se_*"]
+        windows: Link {
+            c_sources: ["natif/sesame_win.c"]
+            c_flags: ["-std=c23", "-DWIN32_LEAN_AND_MEAN", "-DUNICODE", "-D_UNICODE", "-DCOBJMACROS"]
+            libs: ["kernel32", "user32", "gdi32", "ole32", "oleaut32", "advapi32", "uuid"]
+        }
+    }
+}

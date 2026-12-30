@@ -1,0 +1,26 @@
+/// Le fichier des mots de passe : une ligne par compte, « site | compte | mot de passe ».
+namespace sesame
+
+pub layer CarnetFichier(dossier: str): Carnet needs { std.sys.Fs } {
+    fn noter(site: str, compte: str, secret: str) -> bool {
+        let f = "$dossier/mots-de-passe.txt"
+        let avant = ""
+        // Un fichier présent mais illisible ne doit jamais être écrasé.
+        let la = std.sys.Fs.exists(f) catch { _ => return false }
+        if la { avant = std.sys.Fs.read_text(f) catch { _ => return false } }
+        let apres = ligne_a_jour(avant, site, compte, secret)
+        if apres == avant { return true }
+        std.sys.Fs.make_dir_all(dossier) catch { _ => return false }
+        std.sys.Fs.write_atomic(f, std.bytes.of_str(apres)) catch { _ => return false }
+        true
+    }
+}
+
+pub fn ligne_a_jour(avant: str, site: str, compte: str, secret: str) -> str {
+    let debut = "$site | $compte | "
+    let s = ""
+    for l in std.text.lines(avant) { if l.len() > 0 && !l.starts_with(debut) { s.push("$l\n") } }
+    // Même contenu : rien à réécrire.
+    if std.text.contains("\n$avant", "\n$debut$secret\n") { return avant.clone() }
+    "$s$debut$secret\n"
+}
